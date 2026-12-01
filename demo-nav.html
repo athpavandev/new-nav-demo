@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SWASTI Navigation Demo</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, "Noto Sans Devanagari", "Mangal", sans-serif;
+    background: #faf9f6;
+    -webkit-text-size-adjust: 100%;
+}
+
+body.menu-open { overflow: hidden; }   /* lock page scroll while mobile menu is open */
+
+.sa { font-family: "Noto Sans Devanagari", "Mangal", Arial, sans-serif; }
+
+/* ============ HEADER ============ */
+.site-header {
+    background: #fff;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 1px 0 #eee;
+}
+
+.header-panel { display: contents; }   /* desktop: nav + buttons sit directly in the header row */
+
+.logo { order: 1; font-size: 27px; font-weight: bold; color: #086080; white-space: nowrap; text-decoration: none; }
+.nav-menu { order: 2; margin-left: auto; }
+.search-toggle { order: 3; }
+.account-actions { order: 4; }
+
+/* ============ DESKTOP NAV ============ */
+.nav-menu { display: flex; align-items: center; gap: 12px; }
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 28px;
+    border-radius: 40px;
+    background: #ed8b32;
+    color: #fff;
+    text-decoration: none;
+    font-size: 18px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background .3s, color .3s;
+}
+
+.nav-link .label { display: block; line-height: 1.25; text-align: center; }
+.nav-link .label .sa { display: block; font-size: 14px; font-weight: 500; opacity: .95; }
+
+.nav-link:hover,
+.nav-link:focus-visible,
+.nav-item.active > .nav-link { background: #d97820; }
+
+.nav-link:focus-visible,
+.search-toggle:focus-visible,
+.mobile-toggle:focus-visible { outline: 3px solid #08617c; outline-offset: 2px; }
+
+.arrow { font-size: 14px; transition: transform .25s; }
+.nav-item.active > .nav-link .arrow { transform: rotate(180deg); }
+
+/* Mega menu: centred under the header so it never runs off-screen */
+@media (min-width: 1001px) {
+    .nav-item { position: static; }
+
+    .mega-menu {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        margin: 0 auto;
+        width: min(720px, calc(100vw - 64px));
+        background: #fff;
+        padding: 24px;
+        border-radius: 15px;
+        box-shadow: 0 10px 35px rgba(0,0,0,.14);
+        border-top: 4px solid #ed8b32;
+
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(10px);
+        transition: opacity .25s ease, transform .25s ease, visibility 0s linear .25s;
+    }
+
+    /* invisible bridge so hover isn't lost between the button and the menu */
+    .mega-menu::before { content: ""; position: absolute; left: 0; right: 0; top: -30px; height: 30px; }
+
+    .nav-item.active > .mega-menu {
+        opacity: 1; visibility: visible; transform: translateY(0); transition-delay: 0s;
+    }
+}
+
+/* HOVER OPEN (desktop with a mouse only) */
+@media (min-width: 1001px) and (hover: hover) {
+    .nav-item:hover > .mega-menu,
+    .nav-item:focus-within > .mega-menu {
+        opacity: 1; visibility: visible; transform: translateY(0); transition-delay: 0s;
+    }
+    .nav-item:hover > .nav-link,
+    .nav-item:focus-within > .nav-link { background: #d97820; }
+    .nav-item:hover > .nav-link .arrow,
+    .nav-item:focus-within > .nav-link .arrow { transform: rotate(180deg); }
+}
+
+/* tighter spacing on smaller laptops / tablets landscape */
+@media (min-width: 1001px) and (max-width: 1200px) {
+    .site-header { padding: 14px 20px; gap: 10px; }
+    .nav-menu { gap: 8px; }
+    .nav-link { padding: 10px 18px; font-size: 16px; }
+    .nav-link .label .sa { font-size: 13px; }
+    .account-actions .btn { padding: 13px 18px; }
+    .logo { font-size: 24px; }
+}
+
+.mega-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.menu-section + .menu-section { border-left: 1px solid #eee; padding-left: 30px; }
+
+.menu-section .menu-title {
+    display: block;
+    color: #07536c;
+    font-size: 17px;
+    font-weight: bold;
+    margin-bottom: 8px;
+    padding: 0 0 10px;
+    border-bottom: 2px solid #ed8b32;
+}
+
+.menu-section a {
+    display: block;
+    padding: 8px 0;
+    color: #333;
+    font-size: 15px;
+    text-decoration: none;
+    line-height: 1.45;
+    transition: color .2s, padding-left .2s;
+}
+
+.menu-section a .sa { color: #8a6a3b; }
+
+.menu-section a:hover,
+.menu-section a:focus-visible { color: #ed8b32; padding-left: 6px; }
+.menu-section .menu-title:hover { padding-left: 0; }
+
+/* ============ SEARCH + ACCOUNT ============ */
+.account-actions { display: flex; align-items: center; gap: 10px; }
+
+.search-toggle {
+    width: 48px; height: 48px;
+    flex: 0 0 auto;
+    display: grid; place-items: center;
+    border: 0; border-radius: 50%;
+    background: #08617c; color: #fff;
+    cursor: pointer;
+    transition: background .3s;
+}
+.search-toggle:hover { background: #07536c; }
+.search-toggle svg { width: 21px; height: 21px; }
+
+.account-actions .btn {
+    padding: 15px 24px;
+    border-radius: 40px;
+    background: #08617c;
+    color: #fff;
+    text-decoration: none;
+    font-weight: bold;
+    white-space: nowrap;
+}
+.account-actions .signup { background: #ed741c; }
+
+/* SEARCH PANEL */
+.search-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 32px;
+    width: 400px;
+    max-width: calc(100vw - 24px);
+    background: #fff;
+    padding: 14px;
+    border-radius: 15px;
+    border-top: 4px solid #08617c;
+    box-shadow: 0 10px 35px rgba(0,0,0,.14);
+
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition: opacity .25s ease, transform .25s ease, visibility 0s linear .25s;
+}
+.search-panel.open { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+.search-panel form { display: flex; gap: 8px; }
+.search-panel input {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 16px;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    font-size: 16px;            /* 16px stops iOS from zooming on focus */
+}
+.search-panel input:focus { outline: 2px solid #08617c; border-color: transparent; }
+.search-panel button {
+    padding: 0 20px;
+    border: 0;
+    border-radius: 30px;
+    background: #ed741c;
+    color: #fff;
+    font-weight: bold;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+/* hamburger (hidden on desktop) */
+.mobile-toggle {
+    display: none;
+    order: 3;
+    width: 48px; height: 48px;
+    border: 0;
+    border-radius: 12px;
+    background: #ed8b32;
+    color: #fff;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+/* ============ MOBILE / TABLET ============ */
+@media (max-width: 1000px) {
+    .site-header {
+        padding: 10px 16px;
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .logo { font-size: 24px; }
+
+    .search-toggle { order: 2; margin-left: auto; width: 46px; height: 46px; }
+    .mobile-toggle { display: block; order: 3; width: 46px; height: 46px; }
+
+    /* slide-down panel */
+    .header-panel {
+        display: none;
+        order: 4;
+        width: 100%;
+        max-height: calc(100vh - 72px);
+        max-height: calc(100dvh - 72px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: env(safe-area-inset-bottom);
+    }
+    .header-panel.open { display: block; }
+
+    .nav-menu {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        margin: 0;
+        border-top: 1px solid #eee;
+    }
+
+    .nav-item { border-bottom: 1px solid #eee; }
+
+    /* rows instead of pills: big, full-width tap targets */
+    .nav-link {
+        justify-content: space-between;
+        min-height: 56px;
+        padding: 12px 4px;
+        border-radius: 0;
+        background: transparent;
+        color: #07536c;
+        font-size: 17px;
+    }
+    .nav-link:hover,
+    .nav-link:focus-visible,
+    .nav-item.active > .nav-link { background: transparent; color: #ed741c; }
+
+    .nav-link .label { text-align: left; }
+    .nav-link .label .sa { color: #8a6a3b; font-size: 14px; }
+
+    .arrow {
+        font-size: 18px;
+        width: 36px; height: 36px;
+        display: grid; place-items: center;
+        border-radius: 50%;
+        background: #fdf1e4;
+        color: #ed741c;
+    }
+
+    .mega-menu {
+        display: none;
+        padding: 4px 4px 16px 14px;
+        margin: 0 0 6px 4px;
+        border-left: 3px solid #ed8b32;
+    }
+    .nav-item.active > .mega-menu { display: block; animation: menuIn .25s ease; }
+
+    .mega-grid { grid-template-columns: 1fr; gap: 14px; }
+    .menu-section + .menu-section { border-left: 0; padding-left: 0; }
+
+    .menu-section .menu-title {
+        font-size: 16px;
+        padding: 12px 0 8px;
+        margin-bottom: 2px;
+    }
+
+    .menu-section a { padding: 12px 0; font-size: 16px; }   /* 44px+ tap height */
+    .menu-section a:hover,
+    .menu-section a:focus-visible { padding-left: 0; }
+
+    .account-actions {
+        gap: 10px;
+        padding: 16px 0 18px;
+    }
+    .account-actions .btn { flex: 1; text-align: center; padding: 15px 10px; }
+
+    .search-panel { left: 12px; right: 12px; width: auto; max-width: none; }
+}
+
+@keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 380px) {
+    .logo { font-size: 21px; }
+    .nav-link { font-size: 16px; }
+    .menu-section a { font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mega-menu, .arrow, .menu-section a, .search-panel { transition: none; animation: none !important; }
+}
+</style>
+</head>
+
+<body>
+
+<header class="site-header">
+
+    <a class="logo" href="https://icth.in/">SWASTI</a>
+
+    <button class="search-toggle" aria-label="Search" aria-expanded="false" aria-controls="search-panel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>
+        </svg>
+    </button>
+
+    <button class="mobile-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-panel">☰</button>
+
+    <div class="header-panel" id="site-panel">
+
+        <nav class="nav-menu" aria-label="Main">
+
+            <!-- ABOUT US  (About Us + VEQR) -->
+            <div class="nav-item">
+                <a href="https://icth.in/about-us/" class="nav-link" aria-expanded="false">
+                    <span class="label">About Us <span class="sa">परिचय</span></span>
+                    <span class="arrow">⌄</span>
+                </a>
+
+                <div class="mega-menu">
+                    <div class="mega-grid">
+
+                        <div class="menu-section">
+                            <a class="menu-title" href="https://icth.in/about-us/">About Us <span class="sa">– परिचय</span></a>
+                            <a href="https://icth.in/about-us/council-history/">Council History <span class="sa">– परिषद इतिहास</span></a>
+                            <a href="https://icth.in/about-us/vision/">Vision <span class="sa">– दृष्टि</span></a>
+                            <a href="https://icth.in/about-us/mission/">Mission <span class="sa">– सङ्कल्प</span></a>
+                            <a href="https://icth.in/about-us/values-goals/">Values &amp; Goals <span class="sa">– मूल्यानि च उद्देश्यानि</span></a>
+                            <a href="https://icth.in/about-us/team-members/">Team Members <span class="sa">– सहयोग</span></a>
+                            <a href="https://icth.in/about-us/student-profile/">Student Profile <span class="sa">– छात्रविवरणम्</span></a>
+                            <a href="https://icth.in/about-us/certificate-verification/">Certificate Verification <span class="sa">– प्रमाणपत्रसत्यापनम्</span></a>
+                        </div>
+
+                        <div class="menu-section">
+                            <a class="menu-title" href="https://icth.in/voluntary-educational-quality-review/">Voluntary Educational Quality Review <span class="sa">– समीक्षा</span></a>
+                            <a href="https://icth.in/voluntary-educational-quality-review/review-process/">Review Process <span class="sa">– प्रक्रिया</span></a>
+                            <a href="https://icth.in/voluntary-educational-quality-review/review-criteria/">Review Criteria <span class="sa">– मानदण्डा</span></a>
+                            <a href="https://icth.in/voluntary-educational-quality-review/review-faqs/">Review FAQs <span class="sa">– प्रश्नोत्तराणि</span></a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- LEARNING & R&D  (Learning Programmes + Calendar + R & D) -->
+            <div class="nav-item">
+                <a href="https://icth.in/learning-programmes/" class="nav-link" aria-expanded="false">
+                    <span class="label">Learning &amp; R&amp;D <span class="sa">विद्या · अन्वेषणम्</span></span>
+                    <span class="arrow">⌄</span>
+                </a>
+
+                <div class="mega-menu">
+                    <div class="mega-grid">
+
+                        <div class="menu-section">
+                            <a class="menu-title" href="https://icth.in/learning-programmes/">Learning Programmes <span class="sa">– विद्या</span></a>
+                            <a href="https://icth.in/blended-learning/">Blended Learning <span class="sa">– अभ्यास</span></a>
+                            <a href="https://icth.in/events/">Calendar</a>
+                        </div>
+
+                        <div class="menu-section">
+                            <a class="menu-title" href="https://icth.in/research-development/">R &amp; D <span class="sa">– अन्वेषणम्</span></a>
+                            <a href="https://icth.in/research-development/sanatana-e-varsity/">Sanatana E-Varsity <span class="sa">– सनातन-ई-विद्यापीठम्</span></a>
+                            <a href="https://icth.in/research-publications/">Research Publications <span class="sa">– शोधलेखा</span></a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- INITIATIVES  (Initiatives + Membership and Participation) -->
+            <div class="nav-item">
+                <a href="https://icth.in/initiatives/" class="nav-link" aria-expanded="false">
+                    <span class="label">Initiatives <span class="sa">उपक्रमा</span></span>
+                    <span class="arrow">⌄</span>
+                </a>
+
+                <div class="mega-menu">
+                    <div class="mega-grid">
+
+                        <div class="menu-section">
+                            <a class="menu-title" href="https://icth.in/initiatives/">Initiatives <span class="sa">– उपक्रमा</span></a>
+                            <a href="https://icth.in/initiatives/community-learning/">Community Learning <span class="sa">– लोकशिक्षणम्</span></a>
+                            <a href="https://icth.in/initiatives/contact-learning-programme/">Contact Learning Programme <span class="sa">– सन्निधि</span></a>
+                            <a href="https://icth.in/initiatives/conference/">Conference <span class="sa">– सम्मेलनम्</span></a>
+                            <a href="https://icth.in/initiatives/seminar/">Seminar <span class="sa">– विचार</span></a>
+                        </div>
+
+                        <div class="menu-section">
+                            <a class="menu-title" href="https://icth.in/membership-and-participation/">Membership and Participation <span class="sa">– सहभागिता</span></a>
+                            <a href="https://icth.in/membership-and-participation/student-membership/">Student Membership <span class="sa">– जिज्ञासा</span></a>
+                            <a href="https://icth.in/membership-and-participation/institutional-membership/">Institutional Membership <span class="sa">– सहकार्यं</span></a>
+                            <a href="https://icth.in/membership-and-participation/volunteering/">Volunteering Program <span class="sa">– सेवा</span></a>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- GALLERY: DIRECT LINK -->
+            <div class="nav-item">
+                <a href="https://icth.in/gallery/" class="nav-link">
+                    <span class="label">Gallery <span class="sa">स्मृतय</span></span>
+                </a>
+            </div>
+
+        </nav>
+
+        <div class="account-actions">
+            <a class="btn" href="https://icth.in/signin/">Sign In</a>
+            <a class="btn signup" href="https://icth.in/lms/?open=register">Sign Up</a>
+        </div>
+
+    </div>
+
+    <!-- Search panel (standard WordPress search: /?s=term) -->
+    <div class="search-panel" id="search-panel">
+        <form role="search" method="get" action="https://icth.in/">
+            <input type="search" name="s" placeholder="Search SWASTI…" aria-label="Search">
+            <button type="submit">Search</button>
+        </form>
+    </div>
+
+</header>
+
+<script>
+const items = document.querySelectorAll('.nav-item');
+const panel = document.getElementById('site-panel');
+const burger = document.querySelector('.mobile-toggle');
+const searchBtn = document.querySelector('.search-toggle');
+const searchPanel = document.getElementById('search-panel');
+const hoverMode = window.matchMedia('(min-width: 1001px) and (hover: hover)');
+const mobileMode = window.matchMedia('(max-width: 1000px)');
+
+function closeMenus() {
+    items.forEach(item => {
+        item.classList.remove('active');
+        const trigger = item.querySelector(':scope > .nav-link');
+        if (trigger && item.querySelector('.mega-menu')) trigger.setAttribute('aria-expanded', 'false');
+    });
+}
+
+function setPanel(open) {
+    panel.classList.toggle('open', open);
+    document.body.classList.toggle('menu-open', open && mobileMode.matches);
+    burger.textContent = open ? '✕' : '☰';
+    burger.setAttribute('aria-expanded', open);
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    if (!open) closeMenus();
+}
+
+function setSearch(open) {
+    searchPanel.classList.toggle('open', open);
+    searchBtn.setAttribute('aria-expanded', open);
+    if (open) {
+        closeMenus();
+        if (mobileMode.matches) setPanel(false);
+        searchPanel.querySelector('input').focus();
+    }
+}
+
+burger.addEventListener('click', () => {
+    const open = !panel.classList.contains('open');
+    setPanel(open);
+    if (open) setSearch(false);
+});
+
+// Tap toggle (mobile/touch). On desktop with a mouse, hover opens the menu
+// and clicking the heading goes straight to its page.
+document.querySelectorAll('.nav-item > .nav-link').forEach(link => {
+    link.addEventListener('click', function (e) {
+        const parent = this.parentElement;
+        if (!parent.querySelector('.mega-menu')) return;   // Gallery: normal link
+        if (hoverMode.matches) return;                     // desktop: follow the link
+
+        e.preventDefault();
+        const wasActive = parent.classList.contains('active');
+        closeMenus();
+        if (!wasActive) {
+            parent.classList.add('active');
+            this.setAttribute('aria-expanded', 'true');
+            if (mobileMode.matches) {
+                setTimeout(() => parent.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
+            }
+        }
+    });
+});
+
+// Keep aria-expanded in sync for hover
+items.forEach(item => {
+    const trigger = item.querySelector(':scope > .nav-link');
+    if (!item.querySelector('.mega-menu')) return;
+    item.addEventListener('mouseenter', () => { if (hoverMode.matches) trigger.setAttribute('aria-expanded', 'true'); });
+    item.addEventListener('mouseleave', () => { if (hoverMode.matches) trigger.setAttribute('aria-expanded', 'false'); });
+});
+
+searchBtn.addEventListener('click', () => setSearch(!searchPanel.classList.contains('open')));
+
+document.addEventListener('click', e => {
+    if (!e.target.closest('.nav-item') && !mobileMode.matches) closeMenus();
+    if (!e.target.closest('.search-panel') && !e.target.closest('.search-toggle')) setSearch(false);
+});
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        closeMenus();
+        setSearch(false);
+        setPanel(false);
+    }
+});
+
+// Reset state when switching between mobile and desktop layouts (rotate / resize)
+mobileMode.addEventListener('change', () => { setPanel(false); setSearch(false); closeMenus(); });
+</script>
+
+</body>
+</html>
